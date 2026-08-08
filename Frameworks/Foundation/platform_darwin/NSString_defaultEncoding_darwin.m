@@ -16,6 +16,12 @@
 
 NSStringEncoding defaultEncoding()
 {
+#if 1
+    /* We do not have getpwuid() yet (libsystem_info) so the code in this
+     * #else clause will crash. Remove this once libinfo is available.
+     */
+    return NSISOLatin1StringEncoding;
+#else
     //don't use objc calls because they call often defaultCStringEncoding 
 
     static int defaultEncoding = -1;
@@ -95,4 +101,5 @@ defaultEncoding = NSISOLatin1StringEncoding;
 	}
 	
 	return defaultEncoding;		    
+#endif
 }
