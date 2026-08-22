@@ -50,6 +50,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     }\
 }
 
+extern NSString *NSCFStringNewWithBytes(NSZone *, const char *, NSUInteger);
+extern NSString *NSCFStringNewWithCharacters(NSZone *, const unichar *, NSUInteger, BOOL);
+
 unichar *NSCharactersFromCString(const char *cString,NSUInteger length,
   NSUInteger *resultLength,NSZone *zone) {
    return NSString_anyCStringToUnicode(defaultEncoding(),cString,length,resultLength,zone);
@@ -106,6 +109,8 @@ unichar *NSString_anyCStringToUnicode(NSStringEncoding encoding, const char *cSt
             return NSMacOSRomanToUnicode(cString,length,resultLength,zone);
         case NSUTF8StringEncoding:
             return NSUTF8ToUnicode(cString,length,resultLength,zone);
+        case NSUnicodeStringEncoding:
+            return NSCFStringNewWithCharacters(NULL, cString, length, YES);
         default: {
             unichar *chars = NSBytesToUnicode(cString, length, encoding, resultLength, zone);
             if (chars) {
@@ -151,31 +156,32 @@ char *NSString_unicodeToAnyCString(NSStringEncoding encoding, const unichar *cha
 }
 
 NSString *NSString_anyCStringNewWithBytes(NSStringEncoding encoding, NSZone *zone, const char *bytes,NSUInteger length)
-{
+{ 
     switch(encoding) {
         case NSNEXTSTEPStringEncoding:
-            return NSNEXTSTEPCStringNewWithBytes(zone,bytes,length);
+            return NSCFStringNewWithBytes(zone,bytes,length);
         case NSMacOSRomanStringEncoding:
-            return NSString_macOSRomanNewWithBytes(zone,bytes,length);
+            return NSCFStringNewWithBytes(zone,bytes,length);
         case NSASCIIStringEncoding:
         case NSISOLatin1StringEncoding:
-            return NSString_isoLatin1NewWithBytes(zone,bytes,length);
+            return NSCFStringNewWithBytes(zone,bytes,length);
         case NSISOLatin2StringEncoding:
-            return NSString_isoLatin2NewWithBytes(zone,bytes,length);
+            return NSCFStringNewWithBytes(zone,bytes,length);
         case NSWindowsCP1252StringEncoding:
-            return NSString_win1252NewWithBytes(zone,bytes,length);
+            return NSCFStringNewWithBytes(zone,bytes,length);
         default: {
             NSUInteger decodedLength = 0;
             unichar *chars = NSBytesToUnicode(bytes, length, encoding, &decodedLength, zone);
             if (chars) {
-                NSString *result = [[NSString allocWithZone:zone] initWithCharacters:chars length:decodedLength];
+                NSString *result = NSCFStringNewWithCharacters(zone, chars, decodedLength, NO);
                 NSZoneFree(zone, chars);
                 return result;
             }
 
             logEncodingError(encoding);
             // we're using an unsupported default encoding - assuming NextSTEP
-            return NSNEXTSTEPCStringNewWithBytes(zone,bytes,length);
+            //return NSNEXTSTEPCStringNewWithBytes(zone,bytes,length);
+            return NSCFStringNewWithBytes(zone, bytes, length);
         }
     }
 }
@@ -186,21 +192,23 @@ NSString *NSString_anyCStringNewWithCharacters(NSStringEncoding encoding, NSZone
 {
     switch(encoding) {
         case NSNEXTSTEPStringEncoding:
-            return NSNEXTSTEPCStringNewWithCharacters(zone,characters,length, lossy);
+            return NSCFStringNewWithCharacters(zone,characters,length, lossy);
         case NSWindowsCP1252StringEncoding:
-            return NSWin1252CStringNewWithCharacters(zone,characters,length, lossy);
+            return NSCFStringNewWithCharacters(zone,characters,length, lossy);
         case NSMacOSRomanStringEncoding:
-            return NSMacOSRomanCStringNewWithCharacters(zone,characters,length, lossy);
+            return NSCFStringNewWithCharacters(zone,characters,length, lossy);
         case NSASCIIStringEncoding:
         case NSISOLatin1StringEncoding:
-            return NSISOLatin1CStringNewWithCharacters(zone,characters,length, lossy);
+            return NSCFStringNewWithCharacters(zone,characters,length, lossy);
         case NSISOLatin2StringEncoding:
-            return NSISOLatin2CStringNewWithCharacters(zone,characters,length, lossy);
+            return NSCFStringNewWithCharacters(zone,characters,length, lossy);
         default:
-            return [[NSString allocWithZone:zone] initWithCharacters:characters length:length];
+            return NSCFStringNewWithCharacters(zone, characters, length, NO);
     }
     return nil;
 }
+
+extern NSUInteger NSGetDarwinCStringWithMaxLength(const unichar *characters, NSUInteger length, NSUInteger *location, char *cString, NSUInteger maxLength, BOOL lossy);
 
 NSUInteger NSGetAnyCStringWithMaxLength(NSStringEncoding encoding, const unichar *characters,NSUInteger length,NSUInteger *location,char *cString,NSUInteger maxLength,BOOL lossy)
 {
@@ -210,27 +218,27 @@ NSUInteger NSGetAnyCStringWithMaxLength(NSStringEncoding encoding, const unichar
     
     switch(encoding) {
         case NSNEXTSTEPStringEncoding:
-            return NSGetNEXTSTEPCStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         case NSUnicodeStringEncoding:
-            return NSGetUnicodeCStringWithMaxLength(characters,length, location, cString, maxLength);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         case NSISOLatin1StringEncoding:
         case NSASCIIStringEncoding:
-            return NSGetISOLatin1CStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         case NSISOLatin2StringEncoding:
-            return NSGetISOLatin2CStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         case NSMacOSRomanStringEncoding:
-            return NSGetMacOSRomanCStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         case NSWindowsCP1252StringEncoding:
-            return NSGetWin1252CStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         case NSUTF8StringEncoding:
-            return NSGetUTF8CStringWithMaxLength(characters,length, location, cString, maxLength);
+            return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
         default: {
             NSUInteger decodedLength = 0;
             unsigned char *bytes = NSBytesFromUnicode(characters, length, encoding, lossy, &decodedLength, nil);
             if (bytes == NULL) {
                 logEncodingError(encoding);
                 // we're using an unsupported default encoding - assuming NextSTEP
-                return NSGetNEXTSTEPCStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
+                return NSGetCFStringWithMaxLength(characters,length, location, cString, maxLength, lossy);
             } else {
                 NSUInteger len = MIN(decodedLength,maxLength);
                 memcpy(cString, bytes, len);

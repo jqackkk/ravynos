@@ -1,15 +1,15 @@
 .include <src.opts.mk>
 
+SUBDIR =
 PROG=	head
-LIBADD=	util
+CFLAGS += -I${ROOT_SOURCE_DIR}/BSD/lib/libutil
+LDFLAGS += -L${ROOT_BINARY_DIR}${ROOT_SOURCE_DIR}/BSD/lib/libutil -lutil
 
-HAS_TESTS=
-SUBDIR.${MK_TESTS}+= tests
+all: to-sysroot
 
-.if ${MK_CASPER} != "no" && !defined(RESCUE)
-LIBADD+=        casper
-LIBADD+=        cap_fileargs
-CFLAGS+=-DWITH_CASPER
-.endif
+to-sysroot: ${PROG}
+	mkdir -p ${SYSROOT_DIR}/bin
+	cp -f ${PROG} ${SYSROOT_DIR}/bin/
+
 
 .include <bsd.prog.mk>

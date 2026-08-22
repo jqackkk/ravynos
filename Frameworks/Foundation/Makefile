@@ -115,6 +115,7 @@ SRCS = 	NSFormatter.m \
 	NSKeyValueCoding/NSKeyPathObserver.m \
 	NSPointerFunctions.m \
 	NSOrthography.m \
+	NSString/NSCFString.m \
 	NSString/NSDarwinString.m \
 	NSString/NSStringUTF8.m \
 	NSString/NSString_placeholder.m \
@@ -323,11 +324,13 @@ SRCS = 	NSFormatter.m \
         platform_posix/NSSocket_bsd.m \
         platform_posix/NSSocketPort_posix.m \
         platform_posix/NSTask_posix.m \
-        platform_posix/NSTimeZone_posix.m
+        platform_posix/NSTimeZone_posix.m \
+	NSObject/forwarding.m
 
 # FIXME: we should build with HAVE_FFI=1
 CFLAGS = -DAPPLE_RUNTIME_4 -DDARWIN -DNULL=0 -DTARGET_OS_IOSMAC=0 \
 	-DPLATFORM_IS_POSIX -DPLATFORM_USES_BSD_SOCKETS -DNSBUILDINGFOUNDATION \
+        -DTOLL_FREE_BRIDGING \
 	--sysroot=${RAVYN_SDKROOT} -Wno-implicit-function-declaration \
 	-Wno-nullability-completeness \
 	-I${RAVYN_SDKROOT}/usr/local/include/kernel -I${.CURDIR}/Headers \
@@ -352,6 +355,7 @@ CFLAGS.forwarding.o = -I${ROOT_SOURCE_DIR}/Libraries/objc4 \
 	-I${RAVYN_SDKROOT}${SLF}/System.framework/Versions/B/PrivateHeaders \
 	-I/nest/ravynos/Libraries/Libsystem/private \
         -include${.CURDIR:H}/CoreFoundation/ForFoundationOnly.h
+SUBDIR =
 
 fmwk-install-hook:
 .for dir in ${RAVYN_SDKROOT}/System/Library/Frameworks/ ${SYSROOT_DIR}/System/Library/Frameworks/

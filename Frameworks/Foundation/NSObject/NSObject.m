@@ -39,6 +39,14 @@ SOFTWARE.*/
 /* zoe 2/10/26 - we now use NSObject from Apple's runtime. The remaining functions
  * here are additions or changes to the base class */
 
+#if __LITTLE_ENDIAN__
+#define CF_INFO_BITS 0
+#define CF_RC_BITS 3
+#else
+#define CF_INFO_BITS 3
+#define CF_RC_BITS 0
+#endif
+
 typedef void *malloc_zone_t;
 
 // From Apple docs:
@@ -71,6 +79,14 @@ BOOL NSObjectIsKindOfClass(id object,Class kindOf) {
    return NSAllocateObject(self, 0, zone);
 }
 
++(id)alloc {
+    return NSAllocateObject(self, 0, NULL);
+}
+
+-(id)alloc {
+    return NSAllocateObject(self, 0, NULL);
+}
+
 +(NSInteger)version {
    return class_getVersion(self);
 }
@@ -81,7 +97,7 @@ BOOL NSObjectIsKindOfClass(id object,Class kindOf) {
 }
 
 +(void)initialize {
-    objc_setForwardHandler(_objc_msgForward,_objc_msgForward_stret);
+    //objc_setForwardHandler(_defaultForwardHandler,NULL);
 }
 
 
